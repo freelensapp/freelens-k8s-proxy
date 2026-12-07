@@ -39,24 +39,57 @@ tools:
       known_good_version: 1.17.0
 # This is the section where you manage your linters. (https://docs.trunk.io/check/configuration)
 lint:
+  definitions:
+    # See AGENTS.md and https://github.com/trunk-io/plugins/pull/1063
+    - name: biome
+      files:
+        - json
+        - markdown
+        - yaml
+      commands:
+        - output: regex
+          success_codes:
+            - 0
+            - 1
+          batch: true
+          cache_results: false
+          name: lint
+          parse_regex: (?m)^::(?P<severity>.*) title=(?P<code>[^,]+),file=(?P<path>[^,]+),line=(?P<line>[^,]+),endLine=[^,]+,col=(?P<col>[^,]+),endColumn=[^:]+::(?P<message>.*)
+          read_output_from: stdout
+          run: biome check --config-path=${workspace}/biome.jsonc --vcs-use-ignore-file=false --reporter=github --no-errors-on-unmatched ${target}
+          run_from: ${root_or_parent_with(biome.jsonc)}
+        - output: regex
+          success_codes:
+            - 0
+          batch: true
+          cache_results: false
+          formatter: true
+          name: fmt
+          parse_regex: (?m)^::(?P<severity>.*) title=(?P<code>[^,]+),file=(?P<path>[^,]+),line=(?P<line>[^,]+),endLine=[^,]+,col=(?P<col>[^,]+),endColumn=[^:]+::(?P<message>.*)
+          read_output_from: stdout
+          run: biome format --config-path=${workspace}/biome.jsonc --vcs-use-ignore-file=false --reporter=github --write --no-errors-on-unmatched ${target}
+          run_from: ${root_or_parent_with(biome.jsonc)}
+      run_timeout: 1m
   enabled:
     - actionlint@1.17.1 # datasource=github-releases depName=kjanat/actionlint
+    # Bumped by Renovate, not trunk upgrade; see AGENTS.md.
+    - biome@2.6.8! # datasource=npm depName=@biomejs/biome
     - git-diff-check
     - gofmt@1.27.4 # datasource=golang-version depName=go
     - golangci-lint2@2.15.0
-    - markdownlint@0.50.0
     - taplo@0.10.0
-    - yamlfmt@0.21.0
     - yamllint@1.38.0
   disabled:
     - checkov
     - gokart
     - grype
+    - markdownlint
     - osv-scanner
     - pinact
     - prettier
     - renovate
     - trufflehog
+    - yamlfmt
 actions:
   enabled:
     - trunk-announce

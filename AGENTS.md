@@ -129,6 +129,7 @@ freelens-k8s-proxy/
 ├── Makefile             # Build targets
 ├── Makefile.ps1         # Windows PowerShell build targets
 ├── .goreleaser.yaml     # Release build config
+├── biome.jsonc          # Biome config (JSON, Markdown, YAML)
 ├── .trunk/              # Trunk linter configuration
 ├── .go-version          # Go version (used by mise)
 ├── mise.lock            # Pinned tool versions and checksums for all platforms
@@ -144,13 +145,13 @@ The command line is parsed with [cobra](https://github.com/spf13/cobra), and
 the settings are read with [viper](https://github.com/spf13/viper) from flags
 and from variables with the prefix `FREELENS_PROXY_`.
 
-| Command                         | Purpose                                         |
-|---------------------------------|-------------------------------------------------|
-| `freelens-k8s-proxy`            | Help only                                       |
-| `freelens-k8s-proxy proxy`      | The proxy                                       |
-| `freelens-k8s-proxy credential` | `ExecCredential` on stdout                      |
-| `freelens-k8s-proxy version`    | JSON with `gitVersion` and `gitCommit`          |
-| `freelens-k8s-proxy --version`  | Plain text from cobra                           |
+| Command                         | Purpose                                |
+| ------------------------------- | -------------------------------------- |
+| `freelens-k8s-proxy`            | Help only                              |
+| `freelens-k8s-proxy proxy`      | The proxy                              |
+| `freelens-k8s-proxy credential` | `ExecCredential` on stdout             |
+| `freelens-k8s-proxy version`    | JSON with `gitVersion` and `gitCommit` |
+| `freelens-k8s-proxy --version`  | Plain text from cobra                  |
 
 To add a new subcommand:
 
@@ -173,13 +174,13 @@ put them into an error message or a log.
 The proxy is created using `k8s.io/kubectl/pkg/proxy`. Key configuration comes
 from environment variables and flags of the `proxy` subcommand:
 
-| Variable                    | Flag           | Purpose                      |
-|-----------------------------|----------------|------------------------------|
-| `KUBECONFIG`                | `--kubeconfig` | Path to kubeconfig file      |
-| `FREELENS_PROXY_CONTEXT`    | `--context`    | Kubeconfig context name      |
-| `FREELENS_PROXY_API_PREFIX` | `--api-prefix` | URL prefix for API requests  |
-| `FREELENS_PROXY_CERT`       | none           | TLS certificate (PEM)        |
-| `FREELENS_PROXY_KEY`        | none           | TLS private key (PEM)        |
+| Variable                    | Flag           | Purpose                     |
+| --------------------------- | -------------- | --------------------------- |
+| `KUBECONFIG`                | `--kubeconfig` | Path to kubeconfig file     |
+| `FREELENS_PROXY_CONTEXT`    | `--context`    | Kubeconfig context name     |
+| `FREELENS_PROXY_API_PREFIX` | `--api-prefix` | URL prefix for API requests |
+| `FREELENS_PROXY_CERT`       | none           | TLS certificate (PEM)       |
+| `FREELENS_PROXY_KEY`        | none           | TLS private key (PEM)       |
 
 `KUBECONFIG` is not bound in viper on purpose. `--kubeconfig` becomes the
 explicit path of `ConfigFlags`, which is a single file, so a `KUBECONFIG`
@@ -248,11 +249,45 @@ trunk fmt
 ```
 
 The project uses:
+
 - `gofmt` — Go formatting
 - `golangci-lint2` — Go static analysis
 - `actionlint` — GitHub Actions validation
-- `markdownlint` — Markdown linting
-- `yamllint` / `yamlfmt` — YAML validation and formatting
+- `biome` — JSON, Markdown and YAML formatting and linting (config:
+  `biome.jsonc`)
+- `yamllint` — YAML validation (config: `.yamllint.yaml`), only for the rules
+  Biome does not have yet: `quoted-strings` and `octal-values`
+- `taplo` — TOML formatting
+
+Biome never adds or removes quotes, so it does not conflict with yamllint. A
+YAML rule that Biome gains goes to `biome.jsonc` (as `key-duplicates` of
+yamllint did, now `noDuplicateMapKeys`), and yamllint goes once Biome covers
+the rest.
+
+Trunk runs biome through its own definition in `.trunk/trunk.yaml`, after
+trunk-io/plugins#1063, for two reasons:
+
+- `parse_regex` is matched against the whole output of a batch, so `^` needs
+  `(?m)`; without it Trunk reports only the first issue Biome prints and
+  drops the rest.
+- Trunk runs linters on a copy of the files in a sandbox outside the
+  repository, pointing biome back at `biome.jsonc` with `--config-path`. With
+  `vcs.useIgnoreFile` on, biome matches every target against the repository's
+  `.gitignore` and panics on a path outside the root ("path is expected to be
+  under the root"), so the commands pass `--vcs-use-ignore-file=false`. Trunk
+  applies `.gitignore` itself before it picks the targets; `biome.jsonc` keeps
+  the setting on for editors, which run inside the repository.
+
+The Biome version is pinned with a trailing `!` in `.trunk/trunk.yaml`, so
+`trunk upgrade` leaves it alone and Renovate bumps it to the newest npm
+release instead. Renovate cannot run `biome migrate`, so `biome-migrate.yaml`
+runs it on the Renovate branch and commits the migrated `biome.jsonc` there.
+`.renovaterc.json` lists `github-actions[bot]` in `gitIgnoredAuthors`, so
+that the commit does not stop Renovate from updating the branch.
+
+`trunk-upgrade.yaml` runs `trunk fmt --all` after `trunk upgrade`, so that a
+formatter whose new version formats differently reformats the repository in
+the same pull request instead of failing Trunk Check on it.
 
 actionlint is the one of the maintained fork kjanat/actionlint, whose
 releases continue those of rhysd/actionlint after 1.7.12 and know the new
@@ -279,7 +314,7 @@ The `version` subcommand outputs JSON in the same format as `kubectl version`,
 making it compatible with tooling that parses Kubernetes version information:
 
 ```json
-{"gitVersion": "v1.0.0", "gitCommit": "abc1234"}
+{ "gitVersion": "v1.0.0", "gitCommit": "abc1234" }
 ```
 
 ### TLS Support
@@ -345,6 +380,7 @@ When reviewing code and proposing fixes:
    ```
 
    You can generate this from the terminal with:
+
    ```bash
    git diff -u -- main.go
    ```
@@ -376,9 +412,9 @@ When reviewing code and proposing fixes:
    - Use GitHub's `suggestion` block for small targeted fixes so the PR
      author can accept the change with a single click:
 
-     ````suggestion
+     ```suggestion
      <same unified-diff format as shown above>
-     ````
+     ```
 
    - For larger multi-file changes, use `diff -u` blocks in a regular
      comment instead, with the proposed commit subject shown first

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "gitIgnoredAuthors: mise-lock-renovate.yaml commits the relocked mise.lock to Renovate's Go update branches, and biome-migrate.yaml commits the migrated biome.jsonc to the branch that bumps Biome, both as github-actions[bot]; without this, Renovate takes such a commit for a manual edit and stops rebasing and updating the branch.",
+    "lockFileMaintenance: Renovate's mise manager sees only mise.toml, i.e. just goreleaser and yq; the Go version comes from .go-version through a regex custom manager, and regex managers never touch lockfiles. So a .go-version bump leaves the go entries in mise.lock stale, and the next local `mise install` relocks only the current platform, silently dropping the other seven. The Go update pull request itself is relocked by mise-lock-renovate.yaml, because lock file maintenance works only on the base branch. Lock file maintenance runs plain `mise lock`, which relocks every tool on every platform already present in the file. Its defaults are disabled and weekly, hence the explicit settings.",
+    "constraints: allow minor updates of Go."
+  ],
+  "extends": ["config:recommended", ":semanticCommitsDisabled"],
+  "addLabels": ["renovate"],
+  "postUpdateOptions": ["gomodTidy"],
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "automerge": true
+  },
+  "constraints": {
+    "go": ">= 1.23"
+  },
+  "customManagers": [
+    {
+      "description": "The Go version in .go-version.",
+      "customType": "regex",
+      "extractVersionTemplate": "^(?<version>.*)$",
+      "managerFilePatterns": ["/^\\.go-version$/"],
+      "matchStrings": ["(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "datasourceTemplate": "golang-version",
+      "depNameTemplate": "go",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "The go directive of go.mod.",
+      "customType": "regex",
+      "extractVersionTemplate": "^(?<version>.*)$",
+      "managerFilePatterns": ["/^go\\.mod$/"],
+      "matchStrings": ["\\sgo\\s(?<currentValue>.+?)\\s"],
+      "datasourceTemplate": "golang-version",
+      "depNameTemplate": "go",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "Renovate hints after a comment: `# datasource=<datasource> depName=<depName>`. A trailing ! of a version pinned in .trunk/trunk.yaml is left out of the version.",
+      "customType": "regex",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "managerFilePatterns": ["/^\\.github/workflows/.*\\.ya?ml$/", "/^\\.trunk/trunk\\.yaml$/"],
+      "matchStrings": [
+        "(\\s+|.*?@)(?<currentValue>\\S+?)!?\\s*#\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(\\s+versioning=(?<versioning>\\S+))?(\\s+registryUrl=(?<registryUrl>\\S+))?\\s*\\n"
+      ],
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    }
+  ]
+}

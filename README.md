@@ -1,11 +1,7 @@
 # Freelens K8s Proxy
 
-<!-- markdownlint-disable MD013 -->
-
 [![GitHub](https://img.shields.io/github/v/release/freelensapp/freelens-k8s-proxy?display_name=tag&sort=semver)](https://github.com/freelensapp/freelens-k8s-proxy)
 [![Test](https://github.com/freelensapp/freelens-k8s-proxy/actions/workflows/test.yaml/badge.svg)](https://github.com/freelensapp/freelens-k8s-proxy/actions/workflows/test.yaml)
-
-<!-- markdownlint-enable MD013 -->
 
 More secure alternative to `kubectl proxy`, and a helper for the
 kubeconfigs that Freelens generates.
