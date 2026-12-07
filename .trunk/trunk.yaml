@@ -73,7 +73,7 @@ lint:
   enabled:
     - actionlint@1.17.1 # datasource=github-releases depName=kjanat/actionlint
     # Bumped by Renovate, not trunk upgrade; see AGENTS.md.
-    - biome@2.6.8! # datasource=npm depName=@biomejs/biome
+    - biome@2.6.10! # datasource=npm depName=@biomejs/biome
     - git-diff-check
     - gofmt@1.27.4 # datasource=golang-version depName=go
     - golangci-lint2@2.15.0
