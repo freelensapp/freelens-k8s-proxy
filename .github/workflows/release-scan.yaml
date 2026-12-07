@@ -31,8 +31,7 @@ jobs:
     name: Scan the last release
 
     # Never on a fork: it has no GH_TOKEN secret, so the job could only fail.
-    if: github.repository_owner == 'freelensapp' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion
-      == 'success')
+    if: github.repository_owner == 'freelensapp' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
 
     runs-on: ubuntu-26.04-arm
     # GH_TOKEN, which edits the discussion, is a secret of this environment.
@@ -43,7 +42,7 @@ jobs:
 
     env:
       # Renovate keeps this version up to date via the inline datasource hint
-      # below (see .renovaterc.json5 customManagers).
+      # below (see .renovaterc.json customManagers).
       # The hint strips the "v" from the release tag, so the value stays bare and
       # the prefix the Grype installer needs is added where it is used.
       GRYPE_VERSION: 0.122.0 # datasource=github-releases depName=anchore/grype

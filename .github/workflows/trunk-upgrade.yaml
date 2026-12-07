@@ -68,6 +68,14 @@ jobs:
           sed -e '/Downloading Trunk/,/Unpacking Trunk... done/d' -e 's/\x1b\[[0-9;]*m//g' -e 's/^\(  \)\{0,1\}  /\1- /' .github/update.log > .github/pr_body.log
           perl -0777 -ne 'print join ", ", map {s/://gr} map {s/^- //r} grep {/^(-|cli) /} split "\n"' .github/pr_body.log > .github/pr_title.log
 
+      # A new version of a formatter can format differently, which would fail
+      # Trunk Check on the pull request; the reformatted files go into the same
+      # pull request as the upgrade instead. A formatter that fails does not
+      # stop the upgrade: Trunk Check below and on the pull request reports it.
+      - name: Trunk fmt
+        run: trunk fmt --all --no-progress --ci --color
+        continue-on-error: true
+
       - name: Check for changes
         run: |
           if git diff --exit-code; then

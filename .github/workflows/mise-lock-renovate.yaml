@@ -55,7 +55,7 @@ jobs:
             echo "changes=true" >> $GITHUB_ENV
           fi
 
-      # The author is listed in gitIgnoredAuthors in .renovaterc.json5, so
+      # The author is listed in gitIgnoredAuthors in .renovaterc.json, so
       # Renovate keeps treating the branch as unmodified and still rebases and
       # updates it. A rebase drops this commit, and the push it makes runs
       # this workflow again.
