@@ -1,6 +1,6 @@
 [tools]
 goreleaser = "2.20.5"
-yq = "4.54.3"
+yq = "4.55.1"
 
 [settings]
 # Go comes from .go-version, which editors read too. go.mod is disabled as a
