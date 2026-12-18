@@ -13,7 +13,7 @@ plugins:
 runtimes:
   enabled:
     - go@1.27.5! # datasource=golang-version depName=go
-    - node@22.18.0
+    - node@26.15.1
     - python@3.14.4
 # Use the kjanat/actionlint fork instead of rhysd/actionlint: it is kept up to
 # date with new GitHub-hosted runner labels.
