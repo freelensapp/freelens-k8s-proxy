@@ -2,18 +2,18 @@
 # To learn more about the format of this file, see https://docs.trunk.io/reference/trunk-yaml
 version: 0.1
 cli:
-  version: 1.29.0
+  version: 1.30.0
 # Trunk provides extensibility via plugins. (https://docs.trunk.io/plugins)
 plugins:
   sources:
     - id: trunk
-      ref: v1.11.0
+      ref: v1.12.0
       uri: https://github.com/trunk-io/plugins
 # Many linters and tools depend on runtimes - configure them here. (https://docs.trunk.io/runtimes)
 runtimes:
   enabled:
     - go@1.27.5! # datasource=golang-version depName=go
-    - node@22.16.0
+    - node@26.15.1
     - python@3.14.4
 # Use the kjanat/actionlint fork instead of rhysd/actionlint: it is kept up to
 # date with new GitHub-hosted runner labels.
@@ -40,6 +40,13 @@ tools:
 # This is the section where you manage your linters. (https://docs.trunk.io/check/configuration)
 lint:
   definitions:
+    # -shellcheck= turns off the shellcheck of run: scripts.
+    - name: actionlint
+      commands:
+        - name: lint
+          output: actionlint
+          run: actionlint -shellcheck= -format "{{json .}}" ${target}
+          success_codes: [0, 1]
     # See AGENTS.md and https://github.com/trunk-io/plugins/pull/1063
     - name: biome
       files:
