@@ -40,6 +40,13 @@ tools:
 # This is the section where you manage your linters. (https://docs.trunk.io/check/configuration)
 lint:
   definitions:
+    # -shellcheck= turns off the shellcheck of run: scripts.
+    - name: actionlint
+      commands:
+        - name: lint
+          output: actionlint
+          run: actionlint -shellcheck= -format "{{json .}}" ${target}
+          success_codes: [0, 1]
     # See AGENTS.md and https://github.com/trunk-io/plugins/pull/1063
     - name: biome
       files:
