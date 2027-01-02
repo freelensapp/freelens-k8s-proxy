@@ -15,15 +15,15 @@ input=$(cat)
 # ": " also keeps a line that starts with "::" from being a command of the
 # runner, for which a carriage return ends a line too.
 message_text() {
-  yq -p json -r '.delta // ""' <<<"$input" 2>/dev/null |
-    tr '\r' '\n' |
-    sed -e '/^[[:space:]]*$/d' -e 's/^/: /'
+	yq -p json -r '.delta // ""' <<<"${input}" 2>/dev/null |
+		tr '\r' '\n' |
+		sed -e '/^[[:space:]]*$/d' -e 's/^/: /'
 }
 
 # \Q...\E quotes the working directory for the regular expression; an empty
 # one would make the pattern a bare "/" and strip every slash.
 tool_line() {
-  yq -p json -o json -r '
+	yq -p json -o json -r '
     .tool_name as $tool | (.tool_input // {}) as $in | (.cwd // "") as $cwd |
     (
       (
@@ -43,14 +43,14 @@ tool_line() {
     (($in.description // "") | sub("\s+"; " ") | .[0:120]) as $description |
     (if $description != "" and $description != $what then "# " + $description + "\n" else "" end) +
     if $tool == "Bash" then "$ " + $what else "> " + $tool + (if $what != "" then ": " + $what else "" end) end
-  ' <<<"$input" 2>/dev/null
+  ' <<<"${input}" 2>/dev/null
 }
 
-case "$(yq -p json -r '.hook_event_name // ""' <<<"$input" 2>/dev/null)" in
-  MessageDisplay) text=$(message_text) ;;
-  *) text=$(tool_line) ;;
+case "$(yq -p json -r '.hook_event_name // ""' <<<"${input}" 2>/dev/null)" in
+MessageDisplay) text=$(message_text) ;;
+*) text=$(tool_line) ;;
 esac
-[[ -n $text ]] || exit 0
+[[ -n ${text} ]] || exit 0
 
 # An escape character of the text itself would change the colors of the log. It
 # goes first, as removing one from the middle of a "##[" would restore it.
@@ -62,18 +62,18 @@ text=${text//"##["/"## ["}
 # The markers are gray.
 gray=$'\e[90m'
 reset=$'\e[0m'
-text=$(sed -E "s/^([#\$>:]) /${gray}\\1${reset} /" <<<"$text")
+text=$(sed -E "s/^([#\$>:]) /${gray}\\1${reset} /" <<<"${text}")
 
 # The nearest ancestor that is the script of a step of the runner, or the
 # entry point of the action, which that script replaces with exec. On a runner
 # without /proc nothing matches, and nothing is printed.
 pid=$$
-while [[ -n $pid && $pid -gt 1 ]]; do
-  if tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null | grep -qE '/_temp/[^ ]*\.sh|/src/entrypoints/run\.ts'; then
-    printf '%s\n' "$text" >"/proc/$pid/fd/1" 2>/dev/null
-    break
-  fi
-  pid=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')
+while [[ -n ${pid} && ${pid} -gt 1 ]]; do
+	if tr '\0' ' ' <"/proc/${pid}/cmdline" 2>/dev/null | grep -qE '/_temp/[^ ]*\.sh|/src/entrypoints/run\.ts'; then
+		printf '%s\n' "${text}" >"/proc/${pid}/fd/1" 2>/dev/null
+		break
+	fi
+	pid=$(ps -o ppid= -p "${pid}" 2>/dev/null | tr -d ' ')
 done
 
 exit 0
